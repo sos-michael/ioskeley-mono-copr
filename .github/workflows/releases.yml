@@ -1,0 +1,39 @@
+name: Monthly Ioskeley Mono RPM updates
+
+on:
+  schedule:
+    - cron: '27 14 1 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.spec', 'check_release.py', '.github/workflows/releases.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ioskeley-mono-copr
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check the latest release and build on COPR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q copr-cli==2.6 copr==2.7
+          umask 077
+          mkdir -p ~/.config
+          test -n "$COPR_CONFIG"
+          trap 'rm -f ~/.config/copr' EXIT
+          printf '%s\n' "$COPR_CONFIG" > ~/.config/copr
+          unset COPR_CONFIG
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          .venv/bin/python check_release.py
