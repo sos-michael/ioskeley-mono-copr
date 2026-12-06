@@ -52,7 +52,7 @@ def main():
         subprocess.run([cli, 'watch-build', str(latest.id)], check=False)
         latest = client.build_proxy.get(latest.id)
     targets = set(client.project_proxy.get(OWNER, PROJECT).chroot_repos)
-    if (latest and latest.state == 'succeeded' and latest.source_package.version == version
+    if (latest and latest.state == 'succeeded' and latest.source_package['version'] == version
             and targets.issubset(latest.chroots)):
         print(f'{version} is already built for all configured targets.')
         return
